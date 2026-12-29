@@ -6,6 +6,7 @@ const vm = require('node:vm');
 
 const root = join(__dirname, '..');
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
+const themesScript = readFileSync(join(root, 'themes.js'), 'utf8');
 const popupHtml = readFileSync(join(root, 'popup.html'), 'utf8');
 const popupScript = readFileSync(join(root, 'popup.js'), 'utf8');
 const contentScript = readFileSync(join(root, 'content.js'), 'utf8');
@@ -41,7 +42,7 @@ function parsePopupDocument(html) {
     selectOptions.set(selectAttributes.id, options);
   }
 
-  for (const tagMatch of html.matchAll(/<(input|div|select|button)\b([^>]*)>/gi)) {
+  for (const tagMatch of html.matchAll(/<(input|div|p|span|select|button)\b([^>]*)>/gi)) {
     const [, tagName, rawAttributes] = tagMatch;
     const attributes = parseAttributes(rawAttributes);
     if (attributes.id && !elements.has(attributes.id)) {
@@ -94,7 +95,11 @@ class FakeElement {
     this.parentNode = null;
     this.listeners = new Map();
     this.dataset = {};
-    this.style = {};
+    this.style = {
+      setProperty: (name, value) => {
+        this.style[name] = value;
+      },
+    };
     this.textContent = '';
     this.innerHTML = '';
     this.checked = false;
@@ -161,6 +166,12 @@ class FakeElement {
     if (child.id) this.ownerDocument.register(child);
     return child;
   }
+
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
+
+  scrollIntoView() {}
 
   remove() {
     this.removed = true;
@@ -236,16 +247,18 @@ class FakeDocument {
   }
 }
 
-function createChromeStub(storageValues = {}) {
+function createChromeStub(storageValues = {}, tabUrl) {
   const storageGets = [];
+  const localValues = {};
+  const changeListeners = [];
   const storageSets = [];
   const sentMessages = [];
-  const tabQueries = [];
   const runtimeListeners = [];
 
   const chrome = {
     runtime: {
       lastError: null,
+      getManifest: () => manifest,
       onMessage: {
         addListener(listener) {
           runtimeListeners.push(listener);
@@ -257,71 +270,95 @@ function createChromeStub(storageValues = {}) {
       },
     },
     storage: {
-      sync: {
-        get(keys, callback) {
-          storageGets.push(keys);
-          callback({ ...storageValues });
-        },
-        set(values, callback) {
-          storageSets.push(values);
-          Object.assign(storageValues, values);
-          if (callback) callback();
+      sync: createStorageArea(storageValues, storageGets, storageSets),
+      local: createStorageArea(localValues, [], []),
+      onChanged: {
+        addListener(listener) {
+          changeListeners.push(listener);
         },
       },
     },
     tabs: {
       query(query, callback) {
-        tabQueries.push(query);
-        callback([{ id: 42 }]);
-      },
-      sendMessage(tabId, message, callback) {
-        sentMessages.push({ tabId, message });
-        if (callback) callback({});
+        callback([{ id: 42, url: tabUrl }]);
       },
     },
   };
 
-  return { chrome, storageGets, storageSets, sentMessages, tabQueries, runtimeListeners, storageValues };
+  // Mimics Chrome, which reports { key: { newValue } } to every open page.
+  function changeSettings(values) {
+    const changes = Object.fromEntries(Object.entries(values).map(([key, newValue]) => [key, { newValue }]));
+    for (const listener of changeListeners) listener(changes, 'sync');
+  }
+
+  return { chrome, storageGets, storageSets, sentMessages, runtimeListeners, storageValues, changeSettings };
 }
 
-function runPopup(storageValues = {}) {
+function createStorageArea(values, gets, sets) {
+  return {
+    get(defaults, callback) {
+      gets.push(defaults);
+      callback({ ...defaults, ...values });
+    },
+    set(nextValues, callback) {
+      sets.push(nextValues);
+      Object.assign(values, nextValues);
+      if (callback) callback();
+    },
+  };
+}
+
+function runPopup(storageValues = {}, tabUrl = 'https://hckrnews.com/') {
   const document = new FakeDocument(parsePopupDocument(popupHtml));
-  const chromeStub = createChromeStub(storageValues);
-  const sandbox = {
+  const chromeStub = createChromeStub(storageValues, tabUrl);
+  const context = vm.createContext({
     document,
     chrome: chromeStub.chrome,
     console: { error() {}, log() {} },
-  };
+  });
 
-  vm.runInNewContext(popupScript, sandbox, { filename: 'popup.js' });
+  vm.runInContext(themesScript, context, { filename: 'themes.js' });
+  vm.runInContext(popupScript, context, { filename: 'popup.js' });
   document.dispatch('DOMContentLoaded');
 
   return { document, ...chromeStub };
 }
 
-function runContent(storageValues = {}) {
+function runContent(storageValues = {}, { bodyReady = true } = {}) {
   const document = new FakeDocument();
+  const { body } = document;
+  if (!bodyReady) document.body = null;
   const chromeStub = createChromeStub(storageValues);
-  const intervals = [];
-  const clearedIntervals = [];
-  const sandbox = {
+  const timers = [];
+  const page = { reloads: 0 };
+  const context = vm.createContext({
     document,
     chrome: chromeStub.chrome,
     console: { error() {}, log() {} },
-    location: { reload() {} },
-    setInterval(callback, delay) {
-      const interval = { callback, delay };
-      intervals.push(interval);
-      return interval;
+    location: {
+      reload() {
+        page.reloads += 1;
+      },
     },
-    clearInterval(interval) {
-      clearedIntervals.push(interval);
+    setTimeout(callback, delay) {
+      const timer = { callback, delay, cleared: false };
+      timers.push(timer);
+      return timer;
     },
-  };
+    clearTimeout(timer) {
+      if (timer) timer.cleared = true;
+    },
+  });
 
-  vm.runInNewContext(contentScript, sandbox, { filename: 'content.js' });
+  vm.runInContext(themesScript, context, { filename: 'themes.js' });
+  vm.runInContext(contentScript, context, { filename: 'content.js' });
 
-  return { document, intervals, clearedIntervals, ...chromeStub };
+  function parseBody() {
+    document.body = body;
+    document.dispatch('DOMContentLoaded');
+  }
+
+  return { document, timers, page, parseBody, ...chromeStub };
 }
 
 function runBackground(fetchImplementation = async () => {
@@ -352,6 +389,7 @@ function runBackground(fetchImplementation = async () => {
     },
     clearTimeout() {},
     AbortController,
+    TextDecoder,
   };
 
   vm.runInNewContext(backgroundScript, sandbox, { filename: 'background.js' });
@@ -366,111 +404,138 @@ async function sendBackgroundMessage(listener, request) {
     if (!keepChannelOpen) resolve(undefined);
   });
 }
+
 function toPlain(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
 
-test('manifest exposes only the extension entry points needed for the popup, content script, and preview fetcher', () => {
+test('manifest requests only the permissions and entry points the extension uses', () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(new Set(manifest.permissions), new Set(['activeTab', 'scripting', 'storage']));
+  assert.deepEqual(manifest.permissions, ['storage']);
   assert.equal(manifest.action.default_popup, 'popup.html');
+  assert.ok(manifest.action.default_icon, 'Chrome ignores the misspelled key "default_icons"');
   assert.equal(manifest.background.service_worker, 'background.js');
 
   assert.equal(manifest.content_scripts.length, 1);
   assert.deepEqual(manifest.content_scripts[0], {
     matches: ['*://hckrnews.com/*'],
-    js: ['content.js'],
+    js: ['themes.js', 'content.js'],
     run_at: 'document_start',
     all_frames: false,
   });
-
-  assert.ok(
-    manifest.host_permissions.includes('*://hckrnews.com/*'),
-    'content script needs host access to hckrnews.com',
-  );
   assert.ok(
     manifest.host_permissions.includes('*://*/*'),
     'background preview fetcher needs broad host access; background tests enforce private-host blocking',
   );
 });
 
-test('popup HTML provides the controls and initial values that popup.js wires on load', () => {
-  const { document, storageGets } = runPopup({
+test('popup shows saved settings', () => {
+  const { document } = runPopup({
     theme: 'dracula',
+    darkModeEnabled: false,
     autoRefreshEnabled: true,
     refreshInterval: 300,
     linkPreviewEnabled: true,
   });
 
-  assert.deepEqual(toPlain(storageGets[0]), ['theme', 'autoRefreshEnabled', 'refreshInterval', 'linkPreviewEnabled']);
-  assert.equal(document.getElementById('themeSelect').value, 'dracula');
-  assert.equal(document.getElementById('statusBar').textContent, 'Theme: Dracula Official');
+  const selected = document.getElementById('themeGrid').children
+    .map((option) => option.children[0])
+    .filter((input) => input.checked);
+  assert.deepEqual(selected.map((input) => input.value), ['dracula']);
+  assert.equal(document.documentElement.style['--bg-primary'], '#282a36');
+  assert.equal(document.getElementById('darkModeToggle').checked, false);
   assert.equal(document.getElementById('autoRefreshToggle').checked, true);
   assert.equal(document.getElementById('refreshInterval').value, '300');
-  assert.equal(document.getElementById('refreshStatus').textContent, 'Refreshing every 300 seconds');
   assert.equal(document.getElementById('linkPreviewToggle').checked, true);
-  assert.equal(
-    document.getElementById('previewStatus').textContent,
-    'Hover links to preview — click 📌 to pin as side panel',
-  );
+  assert.equal(document.getElementById('siteNotice').hidden, true);
 });
 
-test('popup clamps auto-refresh intervals before persisting and messaging the content script', () => {
-  const { document, storageSets, sentMessages } = runPopup({ refreshInterval: 60 });
+test('popup points to hckrnews.com when another site is open', () => {
+  const { document } = runPopup({}, 'https://example.com/?next=https://hckrnews.com/');
+  assert.equal(document.getElementById('siteNotice').hidden, false);
+});
+
+test('popup reports a failed save', () => {
+  const { document, chrome } = runPopup();
+  chrome.storage.sync.set = (values, callback) => {
+    chrome.runtime.lastError = { message: 'quota' };
+    callback();
+  };
+  const toggle = document.getElementById('linkPreviewToggle');
+  toggle.checked = true;
+  toggle.dispatchEvent('change');
+  assert.match(document.getElementById('status').textContent, /Could not save/);
+});
+
+test('picking a theme saves it and turns dark mode on', () => {
+  const { document, storageSets } = runPopup({ darkModeEnabled: false });
+  document.getElementById('themeGrid').dispatchEvent('change', { target: { value: 'nord' } });
+
+  assert.deepEqual(toPlain(storageSets), [{ theme: 'nord', darkModeEnabled: true }]);
+  assert.equal(document.getElementById('darkModeToggle').checked, true);
+});
+
+test('popup clamps auto-refresh intervals before saving', () => {
+  const { document, storageSets } = runPopup();
   const intervalInput = document.getElementById('refreshInterval');
 
-  intervalInput.value = '1';
-  intervalInput.dispatchEvent('change');
-
-  intervalInput.value = '9999';
-  intervalInput.dispatchEvent('change');
-
-  assert.deepEqual(storageSets.map((entry) => entry.refreshInterval), [5, 3600]);
-  assert.deepEqual(sentMessages.map((entry) => entry.message.interval), [5, 3600]);
-  assert.equal(document.getElementById('refreshInterval').value, '3600');
-});
-
-test('every theme option exposed by the popup is accepted by the content script', () => {
-  const popupThemeValues = parsePopupDocument(popupHtml)
-    .selectOptions.get('themeSelect')
-    .map((option) => option.value);
-
-  const { runtimeListeners, storageSets, document } = runContent({
-    theme: 'default',
-    darkModeEnabled: true,
-    autoRefreshEnabled: false,
-    linkPreviewEnabled: false,
-  });
-  const [listener] = runtimeListeners;
-  assert.ok(listener, 'content script must listen for popup messages');
-
-  for (const theme of popupThemeValues) {
-    listener({ action: 'setTheme', theme }, {}, () => {});
+  for (const value of ['1', '9999', 'abc']) {
+    intervalInput.value = value;
+    intervalInput.dispatchEvent('change');
   }
-
-  assert.deepEqual(
-    storageSets.filter((entry) => entry.theme).map((entry) => entry.theme),
-    popupThemeValues,
-  );
-
-  const style = document.getElementById('hckr-dark-mode-style');
-  assert.ok(style.textContent.includes('--bg-primary:'), 'accepted themes must inject the dark-mode CSS variables');
+  assert.deepEqual(storageSets.map((entry) => entry.refreshInterval), [5, 3600, 60]);
 });
 
-test('content script ignores unknown theme names from messages', () => {
-  const { runtimeListeners, storageSets, document } = runContent({
-    theme: 'default',
-    darkModeEnabled: true,
-    autoRefreshEnabled: false,
-    linkPreviewEnabled: false,
-  });
-  const initialCss = document.getElementById('hckr-dark-mode-style').textContent;
+test('content script applies setting changes made in the popup or another tab', () => {
+  const { document, changeSettings } = runContent();
+  const css = () => document.getElementById('hckr-dark-mode-style').textContent;
+  assert.match(css(), /--bg-primary: #1a1b1e;/);
 
-  runtimeListeners[0]({ action: 'setTheme', theme: 'default;body{display:none}' }, {}, () => {});
+  changeSettings({ theme: 'nord' });
+  assert.match(css(), /--bg-primary: #2e3440;/);
 
-  assert.deepEqual(storageSets.filter((entry) => entry.theme), []);
-  assert.equal(document.getElementById('hckr-dark-mode-style').textContent, initialCss);
+  changeSettings({ darkModeEnabled: false });
+  assert.equal(document.getElementById('hckr-dark-mode-style'), null);
+  assert.equal(document.documentElement.classList.contains('hckr-dark'), false);
+});
+
+test('content script falls back to the default theme for unknown names', () => {
+  for (const theme of ['default;body{display:none}', 'constructor', 7]) {
+    const { document } = runContent({ theme });
+    assert.match(document.getElementById('hckr-dark-mode-style').textContent, /^:root \{ --bg-primary: #1a1b1e;/);
+  }
+});
+
+test('dark mode applies before the page body is parsed', () => {
+  const { document, parseBody } = runContent({}, { bodyReady: false });
+  assert.ok(document.documentElement.classList.contains('hckr-dark'));
+  assert.ok(document.getElementById('hckr-dark-mode-style'));
+
+  parseBody();
+  assert.ok(document.querySelector('.hckr-dark-toggle'), 'toggle must appear once the body exists');
+});
+
+test('auto-refresh waits while a preview is open', () => {
+  const { document, timers, page } = runContent({ autoRefreshEnabled: true, refreshInterval: 30 });
+  assert.equal(timers.at(-1).delay, 30000);
+
+  const card = document.createElement('div');
+  card.id = 'hckr-preview-card';
+  document.body.appendChild(card);
+  card.classList.add('hckr-visible');
+  timers.at(-1).callback();
+  assert.equal(page.reloads, 0);
+
+  card.classList.remove('hckr-visible');
+  timers.at(-1).callback();
+  assert.equal(page.reloads, 1);
+});
+
+test('changing the interval replaces the pending refresh', () => {
+  const { timers, changeSettings } = runContent({ autoRefreshEnabled: true, refreshInterval: 30 });
+  changeSettings({ refreshInterval: 90 });
+  assert.deepEqual(timers.filter((timer) => !timer.cleared).map((timer) => timer.delay), [90000]);
 });
 
 test('background fetchPreview message rejects invalid, non-http, and private/local URLs without fetching', async () => {
@@ -494,6 +559,15 @@ test('background fetchPreview message rejects invalid, non-http, and private/loc
     'http://172.16.0.1/article',
     'http://192.168.1.20/article',
     'http://[::1]/article',
+    'http://[::]/article',
+    'http://[::ffff:127.0.0.1]/article',
+    'http://[fe80::1]/article',
+    'http://[fd12:3456::1]/article',
+    'http://100.64.0.1/article',
+    'http://localhost./article',
+    'http://app.localhost/article',
+    'http://router.local/article',
+    'http://intranet/article',
   ]) {
     assert.deepEqual(
       toPlain(await sendBackgroundMessage(listener, { action: 'fetchPreview', url })),
@@ -509,13 +583,7 @@ test('background fetchPreview parses stable article metadata and readable body t
   const fetchedUrls = [];
   const listener = runBackground(async (url) => {
     fetchedUrls.push(url);
-    return {
-      ok: true,
-      status: 200,
-      type: 'basic',
-      headers: { get: () => null },
-      async text() {
-        return `
+    return new Response(`
           <!doctype html>
           <meta property="og:title" content="A &amp; B Launch">
           <meta name="description" content="Readable summary &amp; context">
@@ -526,9 +594,7 @@ test('background fetchPreview parses stable article metadata and readable body t
             <p>This first article paragraph is long enough to be included in the preview body and decoded &amp; cleaned.</p>
             <p>This second paragraph keeps the readable article content flowing for users who hover links.</p>
           </article>
-        `;
-      },
-    };
+        `, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   });
 
   const preview = await sendBackgroundMessage(listener, {
@@ -545,4 +611,63 @@ test('background fetchPreview parses stable article metadata and readable body t
   assert.doesNotMatch(preview.content, /navigation paragraph/);
   assert.equal(preview.url, 'https://example.com/articles/launch');
   assert.deepEqual(fetchedUrls, ['https://example.com/articles/launch']);
+});
+
+function respondWith(html, { url = '', ...init } = {}) {
+  const response = new Response(html, { headers: { 'content-type': 'text/html' }, ...init });
+  Object.defineProperty(response, 'url', { value: url });
+  return runBackground(async () => response);
+}
+
+function preview(listener, url = 'https://example.com/a') {
+  return sendBackgroundMessage(listener, { action: 'fetchPreview', url });
+}
+
+test('previews follow redirects but never expose a private destination', async () => {
+  const html = '<title>Moved here</title>';
+  const moved = await preview(respondWith(html, { url: 'https://www.example.org/new' }));
+  assert.equal(moved.title, 'Moved here');
+  assert.equal(moved.siteName, 'example.org');
+
+  assert.deepEqual(toPlain(await preview(respondWith(html, { url: 'http://192.168.1.1/admin' }))), {
+    error: 'Private/local addresses not allowed',
+  });
+});
+
+test('preview fetches send no cookies', async () => {
+  let options;
+  await preview(runBackground(async (url, init) => {
+    options = init;
+    return new Response('');
+  }));
+  assert.equal(options.credentials, 'omit');
+});
+
+test('preview errors say what went wrong', async () => {
+  assert.match((await preview(respondWith('', { status: 403 }))).error, /HTTP 403/);
+  assert.match((await preview(respondWith('%PDF', { headers: { 'content-type': 'application/pdf' } }))).error, /not a web page/);
+  assert.equal((await preview(runBackground())).error, 'Could not load preview');
+});
+
+test('previews keep apostrophes, decode entities once, and survive invalid ones', async () => {
+  const { title, description, byline } = await preview(respondWith(`
+    <meta content="Why Rust doesn't suck" property="og:title">
+    <meta property="article:author" content="https://example.com/authors/ada">
+    <meta name=description content='Use &amp;lt;b&amp;gt; &#99999999;&#x2019;'>
+  `));
+  assert.equal(title, "Why Rust doesn't suck");
+  assert.equal(description, 'Use &lt;b&gt; ’');
+  assert.equal(byline, null, 'a profile URL is not a byline');
+});
+
+test('previews read only the start of very large pages', async () => {
+  let chunks = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      chunks += 1;
+      controller.enqueue(new TextEncoder().encode(chunks === 1 ? '<title>Huge</title>' : 'x'.repeat(256 * 1024)));
+    },
+  });
+  assert.equal((await preview(respondWith(body))).title, 'Huge');
+  assert.ok(chunks < 10, `read ${chunks} chunks`);
 });

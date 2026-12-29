@@ -1,149 +1,203 @@
+/* popup.js sets the color variables from the selected theme; these are the defaults. */
+:root {
+    --bg-primary: #1a1b1e;
+    --bg-secondary: #23272f;
+    --text-primary: #e8e6e3;
+    --accent: #ff8c42;
+    --link: #64a9ff;
+    color-scheme: dark;
+}
 body {
-    font-family: Inter, Segoe UI, Arial, sans-serif;
-    background: #1e1e1e;
-    color: #fff;
-    margin: 0;
+    box-sizing: border-box;
+    width: 340px;
     min-width: 320px;
+    margin: 0;
+    padding: 14px 16px 12px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    /* Same family as hckrnews.com */
+    font: 13px/1.45 'Lucida Grande', 'Lucida Sans Unicode', 'Lucida Sans', Verdana, Tahoma, sans-serif;
 }
-.popup-container {
-    padding: 18px 20px 12px 20px;
-    background: #181a1b;
-    border-radius: 16px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+[hidden] {
+    display: none !important;
 }
-h1 {
-    font-size: 22px;
-    font-weight: 700;
-    margin: 0 0 8px 0;
-    letter-spacing: 1px;
-    text-align: center;
+a {
+    color: var(--link);
 }
-
-.logo {
-       display: block;
-       margin: 0 auto 12px auto;
-       width: 48px;
-       height: 48px;
-   }
-
-.subtitle {
-    text-align: center;
-    font-size: 13px;
-    color: #fb923c;
-    margin-bottom: 16px;
+:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
 }
-label, select {
-    font-size: 15px;
-    margin: 10px 0;
-    display: block;
-}
-select {
-    width: 100%;
-    padding: 10px;
-    border-radius: 7px;
-    border: none;
-    background: #23272f;
-    color: #e4e4e7;
-    font-size: 16px;
-    font-weight: 500;
-    margin-bottom: 14px;
-}
-.status-bar {
-    text-align: center;
-    margin-bottom: 10px;
-    font-size: 13px;
-    color: #b58900;
-    height: 18px;
-}
-
-
-.info-section {
-    font-size: 12.5px;
-    background: #24262f;
-    border-left: 4px solid #fb923c;
-    border-radius: 6px;
-    color: #bbb;
-    padding: 8px 12px;
-    margin-bottom: 18px;
-}
-.links {
-    margin: 12px 0 0 0;
-    text-align: center;
-}
-.links a {
-    color: #fb923c;
-    text-decoration: none;
-    margin: 0 10px;
-    font-size: 13px;
-    font-weight: 500;
-    transition: color .13s;
-    vertical-align: middle;
-}
-.links a:hover {
-    color: #ff8431;
-    text-decoration: underline;
-}
-.version {
-    color: #999;
-    font-size: 11px;
-    text-align: center;
-    margin-top: 12px;
-}
-
-.refresh-controls {
-    margin: 16px 0;
-}
-
-.toggle-label {
+.row {
     display: flex;
     align-items: center;
+    gap: 8px;
+}
+.row > label:first-child {
+    flex: 1;
     cursor: pointer;
-    margin-bottom: 16px;
-    font-size: 15px;
 }
 
-.toggle-label input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-    margin-right: 10px;
-    cursor: pointer;
-    accent-color: #fb923c;
-}
-
-.toggle-label span {
-    user-select: none;
-}
-
-.interval-control {
-    margin-bottom: 12px;
-}
-
-.interval-control label {
-    font-size: 14px;
-    margin-bottom: 6px;
-    display: block;
-}
-
-.interval-control input[type="number"] {
-    width: 100%;
-    padding: 10px;
-    border-radius: 7px;
-    border: none;
-    background: #23272f;
-    color: #e4e4e7;
+.masthead h1 {
+    flex: 1;
+    margin: 0;
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 700;
+}
+.switch-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.switch {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border: 2px solid var(--text-primary);
+    border-radius: 10px;
+    cursor: pointer;
+}
+.switch::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--text-primary);
+    transition: transform 0.15s;
+}
+.switch:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+.switch:checked::before {
+    background: var(--bg-primary);
+    transform: translateX(16px);
+}
+
+.notice {
+    margin: 12px 0 0;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: var(--bg-secondary);
+}
+
+/* The heading copies the day tabs that divide stories on hckrnews.com. */
+.themes {
+    min-width: 0;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+}
+.themes legend {
+    padding: 2px 8px 3px;
+    border-radius: 5px 5px 0 0;
+    background: var(--accent);
+    color: var(--bg-primary);
+    font-weight: 700;
+}
+.theme-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    max-height: 232px;
+    padding: 8px 4px 8px 2px;
+    overflow-y: auto;
+    border-top: 1px solid var(--accent);
+    border-bottom: 1px solid var(--accent);
+    scrollbar-width: thin;
+}
+/* Each option previews its own theme; popup.js sets its colors inline. */
+.theme-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 8px;
+    border: 1px solid color-mix(in srgb, var(--text-primary) 30%, transparent);
+    border-radius: 4px;
+    background: var(--bg-primary);
+    color: var(--link);
+    font-size: 12px;
+    cursor: pointer;
+}
+.theme-option input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.theme-option .name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.theme-option i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.theme-option .chip-visited {
+    background: var(--visited);
+}
+.theme-option .chip-accent {
+    background: var(--accent);
+}
+.theme-option:has(:checked) {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    font-weight: 700;
+}
+.theme-option:has(:focus-visible) {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+}
+
+.settings {
+    margin-top: 14px;
+}
+.hint {
+    margin: 2px 44px 12px 0;
+    font-size: 12px;
+}
+.hint input {
     box-sizing: border-box;
+    width: 58px;
+    padding: 2px 4px;
+    border: 1px solid var(--text-primary);
+    border-radius: 3px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font: inherit;
+}
+.status {
+    margin: 0;
+    color: var(--accent);
+}
+.status:not(:empty) {
+    margin-bottom: 10px;
 }
 
-.interval-control input[type="number"]:focus {
-    outline: 2px solid #fb923c;
+footer {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
 }
-
-.refresh-status {
-    text-align: center;
-    font-size: 13px;
-    color: #fb923c;
-    height: 18px;
-    margin-top: 8px;
+footer span {
+    margin-left: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+    .switch::before {
+        transition: none;
+    }
 }

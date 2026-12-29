@@ -1,19 +1,19 @@
 {
   "manifest_version": 3,
   "name": "HckrNews Dark Mode",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "Abdul Qabiz",
   "homepage_url": "https://github.com/abdul/hckrnews-dark-mode",
   "description": "Dark mode, themes, and link preview for hckrnews.com",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "permissions": ["storage"],
   "host_permissions": ["*://hckrnews.com/*", "*://*/*"],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Toggle Dark Mode",
-    "default_icons": {
+    "default_title": "HckrNews Dark Mode settings",
+    "default_icon": {
       "16": "icon16.png",
       "48": "icon48.png",
       "128": "icon128.png"
@@ -27,7 +27,7 @@
   "content_scripts": [
     {
       "matches": ["*://hckrnews.com/*"],
-      "js": ["content.js"],
+      "js": ["themes.js", "content.js"],
       "run_at": "document_start",
       "all_frames": false
     }

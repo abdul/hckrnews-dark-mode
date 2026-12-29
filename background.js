@@ -1,109 +1,129 @@
 const previewCache = new Map();
 const MAX_CACHE = 50;
+const MAX_HTML_BYTES = 1024 * 1024;
+const FETCH_TIMEOUT_MS = 8000;
 
-// Block fetches to private/loopback ranges to prevent SSRF.
-// Note: DNS rebinding cannot be fully prevented in browser extensions;
-// this mitigates the straightforward case of literal private IPs and
-// well-known internal hostnames.
-const PRIVATE_IP_RE = /^(127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|0\.|::1$|fc[0-9a-f]{2}:|fd[0-9a-f]{2}:)/i;
-const BLOCKED_HOSTNAMES = new Set(['localhost', 'broadcasthost', 'ip6-localhost', 'ip6-loopback']);
+// Errors whose message is safe and useful to show in the preview card.
+class PreviewError extends Error {}
 
+// Block previews of private/loopback addresses to prevent SSRF.
+// Known limits: DNS rebinding cannot be detected from an extension, and browsers
+// hide redirect targets, so a redirect is checked only after it is followed.
+// Its response is then discarded without being read.
+function isPrivateIPv4(host) {
+    const [a, b] = host.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || a >= 224
+        || (a === 100 && b >= 64 && b <= 127)
+        || (a === 169 && b === 254)
+        || (a === 172 && b >= 16 && b <= 31)
+        || (a === 192 && b === 168);
+}
+
+// Expects a hostname normalized by the URL parser.
 function isPrivateHost(hostname) {
-    const normalizedHost = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-    if (BLOCKED_HOSTNAMES.has(normalizedHost)) return true;
-    if (PRIVATE_IP_RE.test(normalizedHost)) return true;
-    return false;
+    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    if (host.includes(':')) {
+        const mapped = host.match(/^::ffff:([0-9a-f]+):([0-9a-f]+)$/);
+        if (mapped) {
+            const [high, low] = [parseInt(mapped[1], 16), parseInt(mapped[2], 16)];
+            return isPrivateIPv4([high >> 8, high & 255, low >> 8, low & 255].join('.'));
+        }
+        return host === '::' || host === '::1' || /^(f[cd]|fe[89ab]|ff)[0-9a-f]*:/.test(host);
+    }
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return isPrivateIPv4(host);
+    // Names without a dot only resolve on the local network.
+    return !host.includes('.') || /\.(localhost|local|internal|home\.arpa)$/.test(host);
+}
+
+// Returns an error message, or null when the URL may be previewed.
+function checkUrl(rawUrl) {
+    let url;
+    try { url = new URL(rawUrl); } catch (_) { return 'Invalid URL'; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return 'Unsupported protocol';
+    if (isPrivateHost(url.hostname)) return 'Private/local addresses not allowed';
+    return null;
+}
+
+async function readHtml(response) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let html = '';
+    let bytes = 0;
+    while (bytes < MAX_HTML_BYTES) {
+        const { done, value } = await reader.read();
+        if (done) return html + decoder.decode();
+        bytes += value.byteLength;
+        html += decoder.decode(value, { stream: true });
+    }
+    // Metadata and opening paragraphs come early; the rest is not needed.
+    await reader.cancel();
+    return html;
 }
 
 async function fetchPreview(url) {
-    if (previewCache.has(url)) {
-        return previewCache.get(url);
-    }
+    if (previewCache.has(url)) return previewCache.get(url);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000);
-
         const response = await fetch(url, {
             signal: controller.signal,
-            redirect: 'manual',
+            credentials: 'omit',
             headers: {
                 'Accept': 'text/html,application/xhtml+xml',
                 'Accept-Language': 'en-US,en;q=0.9',
             }
         });
-        clearTimeout(timeoutId);
+        const finalUrl = response.url || url;
+        const urlError = checkUrl(finalUrl);
+        if (urlError) throw new PreviewError(urlError);
+        if (!response.ok) throw new PreviewError(`The site refused the preview (HTTP ${response.status})`);
+        const contentType = response.headers.get('content-type');
+        if (contentType && !/html/i.test(contentType)) throw new PreviewError('This link is not a web page');
 
-        // Follow redirects manually so we can validate each hop
-        if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
-            const location = response.headers.get('location');
-            if (!location) throw new Error('Redirect with no location');
-            let redirectUrl;
-            try { redirectUrl = new URL(location, url); } catch (_) { throw new Error('Invalid redirect URL'); }
-            if (redirectUrl.protocol !== 'http:' && redirectUrl.protocol !== 'https:') throw new Error('Redirect to non-HTTP');
-            if (isPrivateHost(redirectUrl.hostname)) throw new Error('Redirect to private address blocked');
-            // One level of redirect only — avoid redirect chains
-            const r2 = await fetch(redirectUrl.href, { signal: controller.signal, redirect: 'error',
-                headers: { 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'en-US,en;q=0.9' } });
-            if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
-            const html = await r2.text();
-            const preview = parsePreview(html, redirectUrl.href);
-            if (previewCache.size >= MAX_CACHE) { previewCache.delete(previewCache.keys().next().value); }
-            previewCache.set(url, preview);
-            return preview;
-        }
-
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const html = await response.text();
-        const preview = parsePreview(html, url);
-
-        if (previewCache.size >= MAX_CACHE) {
-            const firstKey = previewCache.keys().next().value;
-            previewCache.delete(firstKey);
-        }
+        const preview = parsePreview(await readHtml(response), finalUrl);
+        if (previewCache.size >= MAX_CACHE) previewCache.delete(previewCache.keys().next().value);
         previewCache.set(url, preview);
         return preview;
     } catch (e) {
-        const err = { error: e.name === 'AbortError' ? 'Request timed out' : 'Could not load preview', url };
-        return err;
+        if (e instanceof PreviewError) return { error: e.message };
+        return { error: controller.signal.aborted ? 'The site took too long to respond' : 'Could not load preview' };
+    } finally {
+        // Also stops the download when the response was rejected before being read.
+        controller.abort();
+        clearTimeout(timeoutId);
     }
 }
 
 function parsePreview(html, url) {
-    let hostname = '';
-    try { hostname = new URL(url).hostname.replace(/^www\./, ''); } catch (_) {}
+    const hostname = new URL(url).hostname.replace(/^www\./, '');
+    const meta = collectMeta(html);
+    // article:author is often a profile URL rather than a name.
+    const byline = [meta.get('author'), meta.get('article:author')].find((author) => author && !/^https?:/i.test(author));
 
-    const title = extractMeta(html, 'og:title')
-        || extractMeta(html, 'twitter:title')
-        || extractTitle(html)
-        || hostname;
-
-    const description = extractMeta(html, 'og:description')
-        || extractMeta(html, 'twitter:description')
-        || extractMeta(html, 'description');
-
-    const siteName = extractMeta(html, 'og:site_name') || hostname;
-    const byline = extractMeta(html, 'author') || extractMeta(html, 'article:author');
-
-    const content = extractArticleText(html);
-
-    return { title, description, siteName, byline, content, url };
+    return {
+        title: meta.get('og:title') || meta.get('twitter:title') || extractTitle(html) || hostname,
+        description: meta.get('og:description') || meta.get('twitter:description') || meta.get('description') || null,
+        siteName: meta.get('og:site_name') || hostname,
+        byline: byline || null,
+        content: extractArticleText(html),
+        url,
+    };
 }
 
-function extractMeta(html, property) {
-    const patterns = [
-        new RegExp(`<meta[^>]+property=["']${property}["'][^>]+content=["']([^"']{1,500})["']`, 'i'),
-        new RegExp(`<meta[^>]+content=["']([^"']{1,500})["'][^>]+property=["']${property}["']`, 'i'),
-        new RegExp(`<meta[^>]+name=["']${property}["'][^>]+content=["']([^"']{1,500})["']`, 'i'),
-        new RegExp(`<meta[^>]+content=["']([^"']{1,500})["'][^>]+name=["']${property}["']`, 'i'),
-    ];
-
-    for (const pattern of patterns) {
-        const match = html.match(pattern);
-        if (match && match[1].trim()) return decodeEntities(match[1].trim());
+// Maps each meta name/property to its first non-empty content.
+function collectMeta(html) {
+    const meta = new Map();
+    for (const [tag] of html.matchAll(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+        const attributes = {};
+        for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/g)) {
+            attributes[m[1].toLowerCase()] = m[2] ?? m[3] ?? m[4];
+        }
+        const key = (attributes.property || attributes.name || '').toLowerCase();
+        const content = decodeEntities(attributes.content || '').trim().slice(0, 500);
+        if (key && content && !meta.has(key)) meta.set(key, content);
     }
-    return null;
+    return meta;
 }
 
 function extractTitle(html) {
@@ -137,7 +157,7 @@ function extractArticleText(html) {
 
     // Extract paragraphs with meaningful content
     const paragraphs = [];
-    const pRe = /<p[^>]*>([\s\S]*?)<\/p>/gi;
+    const pRe = /<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi;
     let m;
     while ((m = pRe.exec(source)) !== null) {
         const text = stripTags(m[1]).trim();
@@ -153,48 +173,25 @@ function stripTags(html) {
     return decodeEntities(html.replace(/<[^>]+>/g, ' ').replace(/\s{2,}/g, ' ').trim());
 }
 
+const NAMED_ENTITIES = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+    rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', mdash: '—', ndash: '–', hellip: '…',
+    eacute: 'é', egrave: 'è', agrave: 'à', auml: 'ä', ouml: 'ö', uuml: 'ü',
+};
+
+// Decodes in one pass so that escaped text such as "&amp;lt;" is not decoded twice.
 function decodeEntities(str) {
-    return str
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/&apos;/g, "'")
-        .replace(/&nbsp;/g, ' ')
-        .replace(/&rsquo;/g, '’')
-        .replace(/&lsquo;/g, '‘')
-        .replace(/&rdquo;/g, '”')
-        .replace(/&ldquo;/g, '“')
-        .replace(/&mdash;/g, '—')
-        .replace(/&ndash;/g, '–')
-        .replace(/&hellip;/g, '…')
-        .replace(/&eacute;/g, 'é')
-        .replace(/&egrave;/g, 'è')
-        .replace(/&agrave;/g, 'à')
-        .replace(/&auml;/g, 'ä')
-        .replace(/&ouml;/g, 'ö')
-        .replace(/&uuml;/g, 'ü')
-        .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-        .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+    return str.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (entity, hex, decimal, name) => {
+        if (name) return Object.hasOwn(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : entity;
+        const codePoint = hex ? parseInt(hex, 16) : Number(decimal);
+        return codePoint > 0 && codePoint <= 0x10FFFF ? String.fromCodePoint(codePoint) : '';
+    });
 }
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (request.action === 'fetchPreview' && request.url) {
-        let url;
-        try { url = new URL(request.url); } catch (_) {
-            sendResponse({ error: 'Invalid URL' });
-            return true;
-        }
-        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-            sendResponse({ error: 'Unsupported protocol' });
-            return true;
-        }
-        if (isPrivateHost(url.hostname)) {
-            sendResponse({ error: 'Private/local addresses not allowed' });
-            return true;
-        }
-        fetchPreview(request.url).then(sendResponse);
-        return true;
-    }
+    if (request.action !== 'fetchPreview' || !request.url) return;
+    const error = checkUrl(request.url);
+    if (error) sendResponse({ error });
+    else fetchPreview(request.url).then(sendResponse);
+    return true; // Keep the channel open for the async response
 });

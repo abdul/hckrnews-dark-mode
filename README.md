@@ -1,17 +1,17 @@
 # 🌙 HckrNews Dark Mode Chrome Extension
 
-A beautiful, accessible dark mode extension for [hckrnews.com](https://hckrnews.com) with **13 customizable themes**, link previews, WCAG-compliant colors, and instant toggling!
+A beautiful, accessible dark mode extension for [hckrnews.com](https://hckrnews.com) with **21 themes**, link previews, and auto-refresh.
 
 ---
 
 ## ✨ Features
 
-- **13 Premium Themes** - Choose from carefully curated code editor-inspired color schemes
-- **WCAG AA Compliant** - All themes meet accessibility standards with proper contrast ratios
+- **21 Themes** - Color schemes based on popular code editor themes
+- **Readable Colors** - Text and links in every theme meet the WCAG AA contrast ratio, checked by tests
 - **Instant Toggle** - Switch dark mode on/off via popup or in-page button
 - **Auto-Refresh** - Automatically refresh the page at customizable intervals (5-3600 seconds)
-- **Persistent Settings** - Your theme, mode preference, refresh settings, and link preview preference saved across sessions
-- **Link Preview** - Preview article links on hover, then pin previews as an inline side panel
+- **Persistent Settings** - Settings are saved across sessions and apply to every open hckrnews.com tab
+- **Link Preview** - Preview article links on hover, then save them to a side panel
 - **Clean Navigation** - Subtle, modern styling for navigation links (top 10, top 20, etc.)
 - **Lightweight & Fast** - No tracking, no analytics, no nonsense
 - **Open Source** - Fully customizable and transparent
@@ -20,25 +20,29 @@ A beautiful, accessible dark mode extension for [hckrnews.com](https://hckrnews.
 
 ## 🎨 Available Themes
 
-1. **Default** - Clean blue accents with balanced contrast
-2. **Solarized Dark** - Classic precision color scheme
-3. **Tomorrow Night** - Soft, pleasing tomorrow-inspired palette
-4. **Dracula Official** - Popular purple and cyan theme
-5. **Night Owl** - Optimized for night coding
-6. **One Dark Pro** - VS Code's beloved dark theme
-7. **Tokyo Night** - Vibrant colors inspired by Tokyo's neon nights
-8. **Moonlight** - Smooth blue-purple gradients
-9. **Cyberpunk 2077** - Neon cyan and yellow aesthetics
-10. **Cobalt2** - High contrast with warm accents
-11. **Noctis** - Warm, comfortable color scheme
-12. **Catppuccin** - Soothing pastel dark theme
-13. **Monokai Pro** - Modern take on classic Monokai
+1. **Default** - Blue links with an orange accent
+2. **Ayu Mirage** - Slate background with soft blue and yellow
+3. **Catppuccin** - Soothing pastels
+4. **Cobalt2** - Deep blue with yellow accents
+5. **Cyberpunk 2077** - Neon cyan, yellow and magenta
+6. **Dracula** - Popular purple and cyan theme
+7. **Everforest** - Muted, low-glare greens
+8. **GitHub Dark** - GitHub's dark palette
+9. **Gruvbox Dark** - Warm retro browns and oranges
+10. **Kanagawa** - Ink blues inspired by Hokusai
+11. **Monokai Pro** - Modern take on classic Monokai
+12. **Moonlight** - Smooth blues and purples
+13. **Night Owl** - Navy background for night reading
+14. **Noctis** - Warm text on blue-gray
+15. **Nord** - Cool arctic blues
+16. **OLED Black** - Pure black background for OLED screens
+17. **One Dark Pro** - Based on Atom's One Dark
+18. **Rosé Pine** - Dusky purples with rose and gold
+19. **Solarized Dark** - Classic precision color scheme
+20. **Tokyo Night** - Colors inspired by Tokyo at night
+21. **Tomorrow Night** - Soft, balanced grays
 
-All themes feature:
-- ✅ WCAG 2.1 AA compliant contrast ratios (4.5:1 for text, 7:1+ for links)
-- ✅ Distinct colors for regular and visited links
-- ✅ Accessible hover states without jarring brightness
-- ✅ Colorblind-friendly palettes
+In every theme, text, link, visited, hover and accent colors have a contrast ratio of at least 4.5:1 (WCAG 2.1 AA). Some colors are lighter than in the original editor theme to reach it.
 
 **Want to create your own theme?** See [CUSTOM_THEMES.md](CUSTOM_THEMES.md) for a complete guide!
 
@@ -63,29 +67,34 @@ All themes feature:
 
 ### Switching Themes
 1. Click the extension icon in your Chrome toolbar
-2. Select your preferred theme from the dropdown
-3. Theme applies instantly and saves automatically
+2. Pick a theme from the grid; each option is shown in its own colors
+3. The theme applies instantly and turns dark mode on if it was off
 
 ### Toggling Dark Mode
-- **Extension Popup**: Click the extension icon (shows current theme selection)
-- **In-Page Button**: Use the toggle button in the top-right corner of the site
+- **Extension Popup**: Use the **Dark mode** switch
+- **In-Page Button**: Use the toggle button in the bottom-right corner of the site
   - 🌙 Dark Mode - Activate dark mode
   - ☀️ Light Mode - Return to original light theme
 
 ### Auto-Refresh Settings
 1. Click the extension icon in your Chrome toolbar
-2. Check **Enable Auto Refresh** to turn on automatic page refreshing
-3. Set **Interval (seconds)** to your desired refresh frequency
+2. Turn on **Refresh automatically**
+3. Set the interval in seconds
    - Minimum: 5 seconds
    - Maximum: 3600 seconds (1 hour)
    - Default: 60 seconds
 4. Settings apply immediately and save automatically
 
+The page does not refresh while a preview or the side panel is open.
+
 ### Link Preview Settings
 1. Click the extension icon in your Chrome toolbar
-2. Check **Enable Link Preview on Hover**
+2. Turn on **Preview links on hover**
 3. Hover article links on [hckrnews.com](https://hckrnews.com) to preview article metadata and readable text
-4. Click the pin action in a preview to keep it open in the side panel
+4. Click **📌 Save** in a preview to add it to the side panel
+5. Click **📌 Saved** in the bottom-right corner of the page to reopen the panel; press Escape to close it
+
+Saved articles stay on your device until you remove them.
 
 Your preferences persist across:
 - ✅ Browser sessions
@@ -96,12 +105,10 @@ Your preferences persist across:
 
 ## 🎯 Accessibility Features
 
-- **WCAG 2.1 AA Compliant** - All color combinations tested for accessibility
-- **High Contrast Text** - Minimum 4.5:1 ratio for readability
-- **Distinct Links** - Clear differentiation between regular and visited links
-- **Smooth Hover States** - Color-shift hover effects (no bright opacity flashes)
-- **Clean Navigation** - Minimal underline style for selected pages
-- **Keyboard Friendly** - Full keyboard navigation support
+- **Readable Contrast** - At least 4.5:1 for text and links in every theme
+- **Distinct Links** - Visited links use a different color
+- **Keyboard Support** - The popup, saved articles panel and page buttons work from the keyboard. Previews open on mouse hover only
+- **Reduced Motion** - Popup and preview animations respect your system setting
 
 ---
 
@@ -112,13 +119,15 @@ Your preferences persist across:
 hckrnews-dark-mode/
 ├── manifest.json                  # Extension configuration
 ├── background.js                  # Link preview fetcher and article parser
-├── content.js                     # Themes, dark mode, auto-refresh, and link previews
+├── themes.js                      # Theme colors, shared by the page and the popup
+├── content.js                     # Dark mode, auto-refresh, and link previews
 ├── popup.html                     # Extension popup interface
 ├── popup.js                       # Popup functionality
 ├── popup.css                      # Popup styling
 ├── tests/
 │   ├── extension-contracts.test.js # Manifest, popup, content, and preview contracts
-│   └── popup-layout.test.js        # Popup width regression coverage
+│   ├── popup-layout.test.js        # Popup width regression coverage
+│   └── themes.test.js              # Theme format and contrast checks
 ├── icon16.png                     # Extension icon (16px)
 ├── icon48.png                     # Extension icon (48px)
 ├── icon128.png                    # Extension icon (128px)
@@ -127,21 +136,25 @@ hckrnews-dark-mode/
 ```
 
 ### How It Works
-1. Content script injects theme-specific CSS variables
-2. Toggle button and popup communicate via Chrome storage API
-3. Theme, dark mode, auto-refresh, and link preview preferences are stored in `chrome.storage.sync`
-4. CSS applies dynamically based on the selected theme
-5. Navigation elements use accessible selected and hover states
-6. Auto-refresh uses `setInterval` to reload the page at the configured interval
-7. Link preview attaches hover handlers to article links
-8. Background service worker fetches and parses preview metadata
-9. Preview fetches block invalid, non-HTTP, private, and local URLs before network access
+1. `themes.js` defines every theme; the content script turns the selected one into CSS variables
+2. The popup and the in-page button save settings to `chrome.storage.sync`
+3. Every open hckrnews.com tab listens for storage changes and applies them
+4. Link preview asks the background service worker to fetch and parse the hovered article
+5. Preview requests send no cookies and are limited to 8 seconds and 1 MB
+6. Previews of invalid, non-HTTP, private and local URLs are blocked. Redirects can only be checked after the browser follows them; a response from a private address is discarded unread
+7. Saved articles are kept in `chrome.storage.local`
+
+### Permissions
+- **Storage** - Save your settings and saved articles
+- **Access to all sites** - Fetch the articles you preview. Page changes run on hckrnews.com only
 
 ---
 
 ## 📸 Screenshots
 
-![Dark mode preview](hacker_news_mockup.png)
+![hckrnews.com in the Tokyo Night theme with the extension popup open](hacker_news_mockup.png)
+
+![A link preview card next to the saved articles panel](link_preview_screenshot.png)
 
 ---
 
@@ -155,12 +168,11 @@ Contributions are welcome! Here's how:
    git checkout -b feature/amazing-feature
    ```
 3. **Make your changes**
-   - Add new themes to the `themes` object in `content.js`
-   - Ensure WCAG AA compliance (use [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/))
-   - Update theme dropdown in `popup.html`
+   - Add new themes to `themes.js`
 4. **Run checks**
    ```bash
    node --test
+   node --check themes.js
    node --check content.js
    node --check popup.js
    node --check background.js
@@ -177,15 +189,7 @@ Contributions are welcome! Here's how:
 
 ### Adding a New Theme
 
-For detailed instructions on creating custom themes, see **[CUSTOM_THEMES.md](CUSTOM_THEMES.md)**
-
-Quick overview:
-
-1. Add your theme to the `themes` object in `content.js`
-2. Add it to the dropdown in `popup.html`
-3. Verify WCAG AA compliance using [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/)
-
-**Important**: All themes must meet WCAG AA accessibility standards!
+Add one entry to `themes.js`, list it in this README, and run `node --test` to check its contrast. See **[CUSTOM_THEMES.md](CUSTOM_THEMES.md)** for the full guide.
 
 ---
 

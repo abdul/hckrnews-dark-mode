@@ -1,221 +1,182 @@
 (function() {
     'use strict';
 
-    // ---- THEMES ---- (add more presets as needed)
-    const themes = {
-        default: `:root { --bg-primary: #1a1b1e; --bg-secondary: #23272f; --text-primary: #e8e6e3; --accent: #ff8c42; --link: #64a9ff; --visited: #b392f0; --selected-nav-text: #64a9ff; --selected-nav-border: #64a9ff; --hover-nav-text: #4a8cd4; }`,
-        solarizedDark: `:root { --bg-primary: #002b36; --bg-secondary: #073642; --text-primary: #93a1a1; --accent: #cb4b16; --link: #2aa198; --visited: #6c71c4; --selected-nav-text: #2aa198; --selected-nav-border: #2aa198; --hover-nav-text: #268bd2; }`,
-        tomorrowNight: `:root { --bg-primary: #1d1f21; --bg-secondary: #282a2e; --text-primary: #c5c8c6; --accent: #81a2be; --link: #8abeb7; --visited: #b294bb; --selected-nav-text: #8abeb7; --selected-nav-border: #8abeb7; --hover-nav-text: #70a8a0; }`,
-        dracula: `:root { --bg-primary: #282a36; --bg-secondary: #21222c; --text-primary: #f8f8f2; --accent: #bd93f9; --link: #8be9fd; --visited: #ff79c6; --selected-nav-text: #8be9fd; --selected-nav-border: #8be9fd; --hover-nav-text: #6fc9dc; }`,
-        nightOwl: `:root { --bg-primary: #011627; --bg-secondary: #001a2b; --text-primary: #d6deeb; --accent: #82aaff; --link: #80cbc4; --visited: #c792ea; --selected-nav-text: #80cbc4; --selected-nav-border: #80cbc4; --hover-nav-text: #5fb3a8; }`,
-        oneDarkPro: `:root { --bg-primary: #282c34; --bg-secondary: #21252b; --text-primary: #abb2bf; --accent: #e06c75; --link: #61afef; --visited: #c678dd; --selected-nav-text: #61afef; --selected-nav-border: #61afef; --hover-nav-text: #528bcc; }`,
-        tokyoNight: `:root { --bg-primary: #1a1b26; --bg-secondary: #16161e; --text-primary: #c0caf5; --accent: #7aa2f7; --link: #7dcfff; --visited: #bb9af7; --selected-nav-text: #7dcfff; --selected-nav-border: #7dcfff; --hover-nav-text: #5fb5e0; }`,
-        moonlight: `:root { --bg-primary: #222436; --bg-secondary: #1e2030; --text-primary: #c8d3f5; --accent: #82aaff; --link: #86e1fc; --visited: #c099ff; --selected-nav-text: #86e1fc; --selected-nav-border: #86e1fc; --hover-nav-text: #65c4e0; }`,
-        cyberpunk2077: `:root { --bg-primary: #0f111a; --bg-secondary: #181e27; --text-primary: #00e8d4; --accent: #ffed4e; --link: #00e8d4; --visited: #ea00d9; --selected-nav-text: #00e8d4; --selected-nav-border: #00e8d4; --hover-nav-text: #00c4b3; }`,
-        cobalt2: `:root { --bg-primary: #193549; --bg-secondary: #122738; --text-primary: #ffffff; --accent: #ffc600; --link: #80cbc4; --visited: #ff628c; --selected-nav-text: #80cbc4; --selected-nav-border: #80cbc4; --hover-nav-text: #5fb3a8; }`,
-        noctis: `:root { --bg-primary: #1b2932; --bg-secondary: #222e38; --text-primary: #e6b673; --accent: #ff9800; --link: #49ace9; --visited: #df769b; --selected-nav-text: #49ace9; --selected-nav-border: #49ace9; --hover-nav-text: #3a8fc2; }`,
-        catppuccin: `:root { --bg-primary: #1e1e2e; --bg-secondary: #181825; --text-primary: #cdd6f4; --accent: #cba6f7; --link: #89dceb; --visited: #f5c2e7; --selected-nav-text: #89dceb; --selected-nav-border: #89dceb; --hover-nav-text: #6bc2d0; }`,
-        monokaiPro: `:root { --bg-primary: #2d2a2e; --bg-secondary: #221f22; --text-primary: #fcfcfa; --accent: #fc9867; --link: #78dce8; --visited: #ab9df2; --selected-nav-text: #78dce8; --selected-nav-border: #78dce8; --hover-nav-text: #5bb9c8; }`,
-    };
+    // Themes come from themes.js, which the manifest loads before this file.
 
     function getBaseCss() {
         return `
-            body.dark-mode { 
-                background: var(--bg-primary) !important; 
+            html.hckr-dark { color-scheme: dark; background: var(--bg-primary) !important; }
+            html.hckr-dark body {
+                background: var(--bg-primary) !important;
                 color: var(--text-primary) !important;
             }
-            body.dark-mode a { 
+            html.hckr-dark a {
                 color: var(--link) !important;
-                transition: color 0.2s ease, text-decoration 0.2s ease;
+                transition: color 0.2s ease;
             }
-            body.dark-mode a:visited { 
-                color: var(--visited) !important;
-            }
-            body.dark-mode a:hover { 
-                color: var(--hover-nav-text) !important;
+            html.hckr-dark a:visited { color: var(--visited) !important; }
+            html.hckr-dark a:hover,
+            html.hckr-dark a:visited:hover {
+                color: var(--hover) !important;
                 text-decoration: underline;
             }
-            body.dark-mode a:active { 
-                color: var(--accent) !important;
+            html.hckr-dark a:active { color: var(--accent) !important; }
+
+            /* The site paints hovered stories and pills in light colors. */
+            html.hckr-dark .entries a:hover,
+            html.hckr-dark .nav-pills > li > a:hover {
+                background-color: var(--bg-secondary) !important;
+                text-decoration: none;
             }
-            body.dark-mode a:visited:hover {
-                color: var(--hover-nav-text) !important;
+            html.hckr-dark .entries .homepage { color: var(--accent) !important; }
+            html.hckr-dark .entries .source { color: inherit; }
+            html.hckr-dark .entries .day { border-bottom-color: var(--accent); }
+            html.hckr-dark .entries .tab,
+            html.hckr-dark .filters span {
+                background-color: var(--accent);
+                color: var(--bg-primary);
             }
-            body.dark-mode .selected,
-            body.dark-mode .active,
-            body.dark-mode a[aria-current="page"],
-            body.dark-mode a.selected,
-            body.dark-mode a.active {
+            html.hckr-dark .nav-pills > .active > a,
+            html.hckr-dark .nav-pills > .active > a:hover {
                 background: transparent !important;
-                color: var(--selected-nav-text) !important;
-                border-bottom: 2px solid var(--selected-nav-border) !important;
-                padding: 4px 0px !important;
-                margin: 0 8px !important;
-                font-weight: 500 !important;
-                border-radius: 0px !important;
-                text-decoration: none !important;
+                border-radius: 0;
+                box-shadow: inset 0 -2px 0 var(--link);
             }
-            body.dark-mode .selected:hover,
-            body.dark-mode .active:hover,
-            body.dark-mode a[aria-current="page"]:hover,
-            body.dark-mode a.selected:hover,
-            body.dark-mode a.active:hover {
-                color: var(--hover-nav-text) !important;
-                border-bottom-color: var(--hover-nav-text) !important;
+            html.hckr-dark .settings :is(.well, .form-actions) {
+                background: var(--bg-secondary);
+                border-color: var(--bg-secondary);
             }
+            html.hckr-dark .settings :is(legend, label) { color: var(--text-primary); }
         `;
     }
 
-    function getToggleButtonCss() {
+    function getControlsCss() {
         return `
-            .hckr-dark-toggle { position: fixed; top: 15px; right: 15px; z-index: 99999; background: #fb923c; color: #181a1b; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
-            body.dark-mode .hckr-dark-toggle { background: var(--accent); color: var(--bg-primary); }
+            .hckr-controls { position: fixed; bottom: 15px; right: 15px; z-index: 99999; display: flex; gap: 8px; }
+            .hckr-controls button { background: #fb923c; color: #181a1b; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+            .hckr-controls button[hidden] { display: none; }
+            .hckr-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+            html.hckr-dark .hckr-controls button { background: var(--accent); color: var(--bg-primary); }
         `;
     }
 
-    function injectThemeCSS(themeName) {
-        // Validate theme name to prevent injection
-        if (!themeName || typeof themeName !== 'string') {
-            themeName = 'default';
-        }
-        
-        // Only use themes from our predefined list
-        const safeTheme = themes.hasOwnProperty(themeName) ? themes[themeName] : themes['default'];
-        
-        let styleTag = document.getElementById('hckr-dark-mode-style');
+    function setStyle(id, css) {
+        let styleTag = document.getElementById(id);
         if (!styleTag) {
             styleTag = document.createElement('style');
-            styleTag.id = 'hckr-dark-mode-style';
+            styleTag.id = id;
             document.documentElement.appendChild(styleTag);
         }
-        styleTag.textContent = safeTheme + getBaseCss();
+        styleTag.textContent = css;
     }
 
-    function injectToggleButtonCSS() {
-        let toggleStyleTag = document.getElementById('hckr-toggle-button-style');
-        if (!toggleStyleTag) {
-            toggleStyleTag = document.createElement('style');
-            toggleStyleTag.id = 'hckr-toggle-button-style';
-            document.documentElement.appendChild(toggleStyleTag);
+    function removeElement(id) {
+        const element = document.getElementById(id);
+        if (element) element.remove();
+    }
+
+    // The script runs at document_start, so <body> may not exist yet.
+    function whenBodyReady(callback) {
+        if (document.body) callback();
+        else document.addEventListener('DOMContentLoaded', callback, { once: true });
+    }
+
+    function logStorageError(action) {
+        if (chrome.runtime.lastError) {
+            console.error(`Error ${action}:`, chrome.runtime.lastError.message);
         }
-        toggleStyleTag.innerHTML = getToggleButtonCss();
     }
 
-    let darkModeEnabled = false;
+    // ---- DARK MODE ----
+
+    let darkModeEnabled = true;
     let currentTheme = 'default';
 
-    function applyDarkMode(enabled) {
-        let styleTag = document.getElementById('hckr-dark-mode-style');
-        if (enabled) {
-            document.body.classList.add('dark-mode');
-            injectThemeCSS(currentTheme); // Only inject when darkModeEnabled = true
+    function applyDarkMode() {
+        // The class goes on <html> so the page is dark before <body> is parsed.
+        document.documentElement.classList.toggle('hckr-dark', darkModeEnabled);
+        if (darkModeEnabled) {
+            const vars = Object.entries(hckrThemeVars(currentTheme))
+                .map(([name, value]) => `${name}: ${value};`)
+                .join(' ');
+            setStyle('hckr-dark-mode-style', `:root { ${vars} }${getBaseCss()}`);
         } else {
-            document.body.classList.remove('dark-mode');
-            if (styleTag) styleTag.remove(); // Remove theme styles but keep toggle button
+            removeElement('hckr-dark-mode-style');
         }
-        injectToggleButtonCSS(); // Always keep toggle button styles
-        updateToggleButton(enabled);
+        whenBodyReady(updateControls);
     }
 
-    // Toggle button logic
-    function updateToggleButton(enabled) {
-        let btn = document.querySelector('.hckr-dark-toggle');
-        if (!btn) {
-            btn = document.createElement('button');
-            btn.className = 'hckr-dark-toggle';
-            document.body.appendChild(btn);
-            btn.addEventListener('click', function(e) {
-                e.preventDefault();
-                darkModeEnabled = !darkModeEnabled;
-                applyDarkMode(darkModeEnabled);
-                chrome.storage.sync.set({ darkModeEnabled: darkModeEnabled }, function() {
-                    if (chrome.runtime.lastError) {
-                        console.error('Error saving dark mode state:', chrome.runtime.lastError);
-                    }
-                });
-            });
-        }
-        btn.textContent = enabled ? '☀️ Light Mode' : '🌙 Dark Mode';
+    function createControls() {
+        setStyle('hckr-controls-style', getControlsCss());
+        const controls = document.createElement('div');
+        controls.className = 'hckr-controls';
+
+        const savedButton = document.createElement('button');
+        savedButton.className = 'hckr-saved-toggle';
+        savedButton.type = 'button';
+        savedButton.addEventListener('click', openPanel);
+
+        const darkButton = document.createElement('button');
+        darkButton.className = 'hckr-dark-toggle';
+        darkButton.type = 'button';
+        darkButton.addEventListener('click', function() {
+            darkModeEnabled = !darkModeEnabled;
+            applyDarkMode();
+            chrome.storage.sync.set({ darkModeEnabled }, () => logStorageError('saving dark mode'));
+        });
+
+        controls.appendChild(savedButton);
+        controls.appendChild(darkButton);
+        document.body.appendChild(controls);
     }
 
-    // Initial load
-    chrome.storage.sync.get(['theme', 'darkModeEnabled'], function(result) {
-        if (chrome.runtime.lastError) {
-            console.error('Error loading settings:', chrome.runtime.lastError);
-            // Use defaults on error
-            currentTheme = 'default';
-            darkModeEnabled = true;
-        } else {
-            // Validate theme exists
-            currentTheme = (result.theme && themes.hasOwnProperty(result.theme)) ? result.theme : 'default';
-            darkModeEnabled = result.darkModeEnabled !== undefined ? result.darkModeEnabled : true;
-        }
-        applyDarkMode(darkModeEnabled);
-    });
+    function updateControls() {
+        if (!document.querySelector('.hckr-controls')) createControls();
+        document.querySelector('.hckr-dark-toggle').textContent = darkModeEnabled ? '☀️ Light Mode' : '🌙 Dark Mode';
+        const savedButton = document.querySelector('.hckr-saved-toggle');
+        savedButton.hidden = !previewEnabled || savedArticles.size === 0;
+        savedButton.textContent = `📌 Saved (${savedArticles.size})`;
+    }
 
-    // Listen for theme change messages
-    chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
-        // Validate request object
-        if (!request || typeof request !== 'object') {
-            return;
-        }
+    // ---- AUTO REFRESH ----
 
-        if (request.action === 'setTheme' && request.theme) {
-            // Validate theme exists in our themes object
-            if (themes.hasOwnProperty(request.theme)) {
-                currentTheme = request.theme;
-                chrome.storage.sync.set({ theme: currentTheme }, function() {
-                    if (chrome.runtime.lastError) {
-                        console.error('Error saving theme:', chrome.runtime.lastError);
-                    }
-                });
-                if (document.body.classList.contains('dark-mode')) {
-                    injectThemeCSS(currentTheme);
-                }
-            }
-        }
-        
-        if (request.action === 'setAutoRefresh') {
-            updateAutoRefresh(request.enabled, request.interval);
-        }
-
-        if (request.action === 'setLinkPreview') {
-            setPreviewEnabled(request.enabled);
-        }
-    });
-
-    // Auto-refresh functionality
+    const BUSY_RETRY_MS = 5000;
+    let autoRefreshEnabled = false;
+    let refreshSeconds = 60;
     let autoRefreshTimer = null;
 
-    function updateAutoRefresh(enabled, intervalSeconds) {
-        if (autoRefreshTimer) {
-            clearInterval(autoRefreshTimer);
-            autoRefreshTimer = null;
-        }
-        const validInterval = Math.max(5, Math.min(3600, parseInt(intervalSeconds, 10) || 60));
-        if (enabled && !isNaN(validInterval)) {
-            autoRefreshTimer = setInterval(function() {
-                location.reload();
-            }, validInterval * 1000);
-        }
+    function isReading() {
+        const card = document.getElementById('hckr-preview-card');
+        return Boolean(
+            (card && card.classList.contains('hckr-visible'))
+            || (panelEl && panelEl.classList.contains('hckr-panel-open'))
+        );
     }
 
-    chrome.storage.sync.get(['autoRefreshEnabled', 'refreshInterval'], function(result) {
-        if (chrome.runtime.lastError) {
-            console.error('Error loading auto-refresh settings:', chrome.runtime.lastError);
-            return;
-        }
-        if (result.autoRefreshEnabled && result.refreshInterval) {
-            updateAutoRefresh(true, result.refreshInterval);
-        }
-    });
+    function scheduleRefresh(delayMs) {
+        autoRefreshTimer = setTimeout(function() {
+            // Never reload under someone who is reading a preview.
+            if (isReading()) scheduleRefresh(BUSY_RETRY_MS);
+            else location.reload();
+        }, delayMs);
+    }
+
+    function applyAutoRefresh() {
+        clearTimeout(autoRefreshTimer);
+        autoRefreshTimer = null;
+        const seconds = Math.max(5, Math.min(3600, parseInt(refreshSeconds, 10) || 60));
+        if (autoRefreshEnabled) scheduleRefresh(seconds * 1000);
+    }
 
     // ---- LINK PREVIEW (hover card + accordion side panel) ----
 
+    const HOVER_DELAY_MS = 380;
+    const HIDE_DELAY_MS = 200; // Time to cross the gap between link and card
     let previewEnabled = false;
     let hoverTimer = null;
+    let hideTimer = null;
     const savedArticles = new Map(); // Map<url, { data, expanded }>
-    const previewDataCache = new Map();
+    const previewRequests = new Map(); // Map<url, Promise<preview>>
     let panelEl = null;
 
     function getPreviewCSS() {
@@ -227,10 +188,10 @@
                 box-shadow: 0 8px 32px rgba(0,0,0,0.55);
                 display: flex; flex-direction: column; overflow: hidden;
                 font-family: Inter, Segoe UI, Arial, sans-serif; font-size: 14px; line-height: 1.6;
-                opacity: 0; transform: translateY(6px);
-                transition: opacity 0.18s ease, transform 0.18s ease; pointer-events: none;
+                opacity: 0; visibility: hidden; transform: translateY(6px);
+                transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s; pointer-events: none;
             }
-            #hckr-preview-card.hckr-visible { opacity: 1; transform: translateY(0); pointer-events: all; }
+            #hckr-preview-card.hckr-visible { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: all; }
             #hckr-preview-card .hckr-card-header {
                 padding: 12px 14px 8px 14px; border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0;
             }
@@ -241,17 +202,17 @@
             #hckr-preview-card .hckr-card-title:hover {
                 text-decoration: underline; color: var(--accent, #ff8c42);
             }
-            #hckr-preview-card .hckr-card-meta { font-size: 12px; color: rgba(255,255,255,0.45); margin: 0; }
+            #hckr-preview-card .hckr-card-meta { font-size: 12px; color: rgba(255,255,255,0.7); margin: 0; }
             #hckr-preview-card .hckr-card-body {
                 padding: 12px 14px; overflow-y: auto; flex: 1;
                 scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent;
             }
             #hckr-preview-card .hckr-card-body p { margin: 0 0 10px 0; }
             #hckr-preview-card .hckr-desc {
-                font-size: 13px; color: rgba(255,255,255,0.65); font-style: italic;
+                font-size: 13px; color: rgba(255,255,255,0.75); font-style: italic;
                 margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.07);
             }
-            #hckr-preview-card .hckr-card-loading { text-align:center;padding:32px 0;color:rgba(255,255,255,0.4);font-size:13px; }
+            #hckr-preview-card .hckr-card-loading { text-align:center;padding:32px 0;color:rgba(255,255,255,0.7);font-size:13px; }
             #hckr-preview-card .hckr-card-error { text-align:center;padding:24px 0;color:#e06c75;font-size:13px; }
             #hckr-preview-card .hckr-card-actions {
                 padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,0.08);
@@ -269,43 +230,46 @@
             #hckr-preview-card .hckr-btn-open { flex: 0 0 auto; padding: 7px 14px; }
 
             #hckr-side-panel {
-                position: fixed; top: 0; right: -460px; width: 440px; height: 100vh;
+                position: fixed; top: 0; right: -460px; width: min(440px, 100vw); height: 100vh; visibility: hidden;
                 z-index: 2147483630; background: var(--bg-secondary, #23272f); color: var(--text-primary, #e8e6e3);
                 border-left: 1px solid rgba(255,255,255,0.1); box-shadow: -4px 0 24px rgba(0,0,0,0.4);
                 display: flex; flex-direction: column;
                 font-family: Inter, Segoe UI, Arial, sans-serif; font-size: 14px; line-height: 1.6;
-                transition: right 0.22s cubic-bezier(0.4,0,0.2,1); overflow: hidden;
+                transition: right 0.22s cubic-bezier(0.4,0,0.2,1), visibility 0.22s; overflow: hidden;
             }
-            #hckr-side-panel.hckr-panel-open { right: 0; }
+            #hckr-side-panel.hckr-panel-open { right: 0; visibility: visible; }
             #hckr-side-panel .hckr-panel-topbar {
                 padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.1);
                 display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
                 background: var(--bg-primary, #1a1b1e);
             }
-            .hckr-panel-topbar-title { font-size: 12px; font-weight: 700; color: var(--accent, #ff8c42); letter-spacing: 1px; text-transform: uppercase; }
-            .hckr-panel-topbar-close { background:none;border:none;color:rgba(255,255,255,0.4);font-size:18px;cursor:pointer;padding:0 4px;line-height:1; }
+            .hckr-panel-topbar-title { font-size: 13px; font-weight: 700; color: var(--accent, #ff8c42); }
+            .hckr-panel-topbar-close { background:none;border:none;color:rgba(255,255,255,0.7);font-size:18px;cursor:pointer;padding:0 4px;line-height:1; }
             .hckr-panel-topbar-close:hover { color:#fff; }
             #hckr-side-panel .hckr-accordion { flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.2) transparent; }
-            .hckr-accordion-empty { text-align:center;padding:48px 20px;color:rgba(255,255,255,0.3);font-size:13px;font-style:italic; }
+            .hckr-accordion-empty { text-align:center;padding:48px 20px;color:rgba(255,255,255,0.7);font-size:13px;font-style:italic; }
             .hckr-accordion-item { border-bottom: 1px solid rgba(255,255,255,0.07); }
             .hckr-accordion-header {
-                display:flex;align-items:center;padding:10px 14px;cursor:pointer;gap:8px;
-                user-select:none;transition:background 0.13s;
+                display:flex;align-items:center;padding:10px 14px;gap:8px;transition:background 0.13s;
+            }
+            .hckr-accordion-toggle {
+                display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:0;
+                background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer;
             }
             .hckr-accordion-header:hover { background: rgba(255,255,255,0.04); }
             .hckr-accordion-chevron {
-                font-size:11px;color:rgba(255,255,255,0.4);flex-shrink:0;width:14px;text-align:center;
+                font-size:11px;color:rgba(255,255,255,0.7);flex-shrink:0;width:14px;text-align:center;
                 transition:transform 0.15s; display:inline-block;
             }
             .hckr-accordion-item.hckr-expanded .hckr-accordion-chevron { transform:rotate(90deg); }
             .hckr-accordion-header-text { flex:1;overflow:hidden; }
             .hckr-accordion-title {
-                font-size:13px;font-weight:600;color:var(--accent,#ff8c42);
+                display:block;font-size:13px;font-weight:600;color:var(--accent,#ff8c42);
                 white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;
             }
-            .hckr-accordion-meta { font-size:11px;color:rgba(255,255,255,0.35);margin-top:1px; }
+            .hckr-accordion-meta { display:block;font-size:11px;color:rgba(255,255,255,0.7);margin-top:1px; }
             .hckr-accordion-remove {
-                background:none;border:none;color:rgba(255,255,255,0.25);font-size:16px;
+                background:none;border:none;color:rgba(255,255,255,0.7);font-size:16px;
                 cursor:pointer;padding:0 2px;flex-shrink:0;line-height:1;transition:color 0.13s;
             }
             .hckr-accordion-remove:hover { color:#e06c75; }
@@ -316,27 +280,18 @@
             }
             .hckr-accordion-item.hckr-expanded .hckr-accordion-body { display:block; }
             .hckr-accordion-body p { margin:0 0 9px 0; }
-            .hckr-accordion-desc { font-style:italic;color:rgba(255,255,255,0.55);margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid rgba(255,255,255,0.07); }
+            .hckr-accordion-desc { font-style:italic;color:rgba(255,255,255,0.7);margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid rgba(255,255,255,0.07); }
             .hckr-accordion-open-link {
                 display:block;text-align:center;margin-top:10px;padding:7px 0;border-radius:6px;
                 border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);
                 color:var(--text-primary,#e8e6e3);font-size:12px;text-decoration:none;transition:background 0.13s;
             }
             .hckr-accordion-open-link:hover { background:rgba(255,255,255,0.12); }
+            #hckr-preview-card :focus-visible, #hckr-side-panel :focus-visible { outline: 2px solid var(--link, #64a9ff); outline-offset: -2px; }
+            @media (prefers-reduced-motion: reduce) {
+                #hckr-preview-card, #hckr-side-panel, .hckr-accordion-chevron { transition: none; }
+            }
         `;
-    }
-
-    function injectPreviewCSS() {
-        if (document.getElementById('hckr-preview-style')) return;
-        const s = document.createElement('style');
-        s.id = 'hckr-preview-style';
-        s.textContent = getPreviewCSS();
-        document.documentElement.appendChild(s);
-    }
-
-    function removePreviewCSS() {
-        const s = document.getElementById('hckr-preview-style');
-        if (s) s.remove();
     }
 
     function escapeHtml(str) {
@@ -347,17 +302,21 @@
 
     // --- Fetch ---
 
+    // Resolves to preview data, or to { error } with a message for the reader.
     function fetchPreview(url) {
-        return new Promise(resolve => {
-            if (previewDataCache.has(url)) { resolve(previewDataCache.get(url)); return; }
+        if (previewRequests.has(url)) return previewRequests.get(url);
+        const request = new Promise(resolve => {
             chrome.runtime.sendMessage({ action: 'fetchPreview', url }, data => {
-                if (chrome.runtime.lastError || !data || data.error) {
-                    resolve(null); return;
-                }
-                previewDataCache.set(url, data);
-                resolve(data);
+                if (chrome.runtime.lastError || !data) resolve({ error: 'Could not load preview' });
+                else resolve(data);
             });
+        }).then(data => {
+            // Let the next hover retry a failed request.
+            if (data.error) previewRequests.delete(url);
+            return data;
         });
+        previewRequests.set(url, request);
+        return request;
     }
 
     function buildBodyHtml(data, descClass) {
@@ -367,7 +326,61 @@
             html += data.content.split('\n\n').filter(p => p.trim())
                 .map(p => `<p>${escapeHtml(p.trim())}</p>`).join('');
         }
-        return html || '<p style="color:rgba(255,255,255,0.4);font-style:italic;">No readable content found.</p>';
+        return html || '<p class="hckr-card-loading">No readable text found. Open the article to read it.</p>';
+    }
+
+    // --- Saved articles ---
+
+    // Kept in storage.local: article text exceeds the storage.sync item quota.
+    function serializeSaved() {
+        return [...savedArticles].map(([url, { data, expanded }]) => ({ url, data, expanded }));
+    }
+
+    function persistSaved() {
+        chrome.storage.local.set({ savedArticles: serializeSaved() }, () => logStorageError('saving articles'));
+    }
+
+    function loadSaved(entries) {
+        const list = Array.isArray(entries) ? entries : [];
+        if (JSON.stringify(list) === JSON.stringify(serializeSaved())) return;
+        savedArticles.clear();
+        for (const { url, data, expanded } of list) savedArticles.set(url, { data, expanded });
+        whenBodyReady(renderSaved);
+    }
+
+    function renderSaved() {
+        updateControls();
+        updateSaveButton();
+        renderAccordion();
+        if (savedArticles.size === 0) closePanel();
+    }
+
+    function removeSaved(url) {
+        savedArticles.delete(url);
+        persistSaved();
+        renderSaved();
+    }
+
+    function updateSaveButton() {
+        const card = document.getElementById('hckr-preview-card');
+        if (!card) return;
+        const isSaved = savedArticles.has(card.dataset.url);
+        const btn = card.querySelector('.hckr-btn-save');
+        btn.textContent = isSaved ? '✓ Saved' : '📌 Save';
+        btn.classList.toggle('hckr-saved', isSaved);
+    }
+
+    // Fills in an article that was saved before its preview arrived.
+    function loadArticle(url) {
+        return fetchPreview(url).then(data => {
+            const state = savedArticles.get(url);
+            if (state && !state.data && !data.error) {
+                state.data = data;
+                persistSaved();
+                renderAccordion();
+            }
+            return data;
+        });
     }
 
     // --- Hover card ---
@@ -382,98 +395,81 @@
                 <p class="hckr-card-meta"></p>
             </div>
             <div class="hckr-card-actions">
-                <button class="hckr-btn-save">📌 Save</button>
-                <button class="hckr-btn-open">Open ↗</button>
+                <button type="button" class="hckr-btn-save">📌 Save</button>
+                <button type="button" class="hckr-btn-open">Open ↗</button>
             </div>
-            <div class="hckr-card-body"><div class="hckr-card-loading">Loading preview…</div></div>
+            <div class="hckr-card-body"></div>
         `;
         document.body.appendChild(card);
 
-        card.querySelector('.hckr-btn-save').addEventListener('click', e => {
-            e.stopPropagation();
+        card.querySelector('.hckr-btn-save').addEventListener('click', () => {
             const url = card.dataset.url;
-            if (!url) return;
-            const btn = card.querySelector('.hckr-btn-save');
             if (savedArticles.has(url)) {
-                savedArticles.delete(url);
-                btn.textContent = '📌 Save';
-                btn.classList.remove('hckr-saved');
-                if (savedArticles.size === 0) closePanel();
-            } else {
-                savedArticles.set(url, { data: previewDataCache.get(url) || null, expanded: true });
-                btn.textContent = '✓ Saved';
-                btn.classList.add('hckr-saved');
-                openPanel();
+                removeSaved(url);
+                return;
             }
-            renderAccordion();
+            savedArticles.set(url, { data: null, expanded: true });
+            persistSaved();
+            openPanel();
+            renderSaved();
         });
 
-        card.querySelector('.hckr-btn-open').addEventListener('click', e => {
-            e.stopPropagation();
-            const url = card.dataset.url;
-            if (url) window.open(url, '_blank', 'noopener,noreferrer');
+        card.querySelector('.hckr-btn-open').addEventListener('click', () => {
+            window.open(card.dataset.url, '_blank', 'noopener,noreferrer');
         });
 
-        card.addEventListener('mouseenter', () => clearTimeout(hoverTimer));
-        card.addEventListener('mouseleave', () => hideCard());
+        card.addEventListener('mouseenter', () => {
+            clearTimeout(hoverTimer);
+            clearTimeout(hideTimer);
+        });
+        card.addEventListener('mouseleave', scheduleHide);
     }
 
-    function positionCard(rect) {
-        const card = document.getElementById('hckr-preview-card');
-        if (!card) return;
+    function positionCard(card, rect) {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const panelOpen = panelEl && panelEl.classList.contains('hckr-panel-open');
         const rightBoundary = vw - (panelOpen ? 440 : 0) - 10;
-        const cardW = Math.min(500, rightBoundary - 20);
+        const cardW = Math.max(280, Math.min(500, rightBoundary - 20));
 
-        const spaceBelow = vh - rect.bottom - 10;
-        const spaceAbove = rect.top - 10;
-        // Use whichever side has more room; cap height to that space
+        const spaceBelow = vh - rect.bottom - 14;
+        const spaceAbove = rect.top - 14;
         const useBelow = spaceBelow >= spaceAbove || spaceBelow >= 300;
-        const maxH = Math.min(560, useBelow ? spaceBelow : spaceAbove);
 
-        card.style.maxHeight = maxH + 'px';
+        card.style.maxHeight = Math.min(560, useBelow ? spaceBelow : spaceAbove) + 'px';
         card.style.width = cardW + 'px';
-
-        let left = rect.left;
-        if (left + cardW > rightBoundary) left = rightBoundary - cardW;
-        if (left < 10) left = 10;
-
-        const top = useBelow ? rect.bottom + 4 : rect.top - maxH - 4;
-
-        card.style.left = left + 'px';
-        card.style.top = Math.max(10, top) + 'px';
+        card.style.left = Math.max(10, Math.min(rect.left, rightBoundary - cardW)) + 'px';
+        // Anchor to the link's edge so a short card stays next to it.
+        card.style.top = useBelow ? rect.bottom + 4 + 'px' : 'auto';
+        card.style.bottom = useBelow ? 'auto' : vh - rect.top + 4 + 'px';
     }
 
     function showCard(url, rect) {
         createCard();
+        clearTimeout(hideTimer);
         const card = document.getElementById('hckr-preview-card');
+        const titleEl = card.querySelector('.hckr-card-title');
+        const metaEl = card.querySelector('.hckr-card-meta');
+        const bodyEl = card.querySelector('.hckr-card-body');
+
         card.dataset.url = url;
-        positionCard(rect);
+        positionCard(card, rect);
+        titleEl.textContent = new URL(url).hostname;
+        titleEl.href = url;
+        metaEl.textContent = '';
+        bodyEl.innerHTML = '<div class="hckr-card-loading">Loading…</div>';
+        updateSaveButton();
+        card.classList.add('hckr-visible');
 
-        card.querySelector('.hckr-card-title').textContent = '';
-        card.querySelector('.hckr-card-title').removeAttribute('href');
-        card.querySelector('.hckr-card-meta').textContent = '';
-        card.querySelector('.hckr-card-body').innerHTML = '<div class="hckr-card-loading">Loading…</div>';
-        const isSaved = savedArticles.has(url);
-        const btn = card.querySelector('.hckr-btn-save');
-        btn.textContent = isSaved ? '✓ Saved' : '📌 Save';
-        btn.classList.toggle('hckr-saved', isSaved);
-
-        requestAnimationFrame(() => card.classList.add('hckr-visible'));
-
-        fetchPreview(url).then(data => {
-            if (!data || card.dataset.url !== url) return;
-            const titleEl = card.querySelector('.hckr-card-title');
+        loadArticle(url).then(data => {
+            if (card.dataset.url !== url) return;
+            if (data.error) {
+                bodyEl.innerHTML = `<div class="hckr-card-error">${escapeHtml(data.error)}. Open the article to read it.</div>`;
+                return;
+            }
             titleEl.textContent = data.title || url;
-            titleEl.href = url;
-            const metaParts = [data.siteName, data.byline].filter(Boolean);
-            card.querySelector('.hckr-card-meta').textContent = metaParts.join(' · ');
-            card.querySelector('.hckr-card-body').innerHTML = buildBodyHtml(data, 'hckr-desc');
-            // Update saved article data if it was saved before fetch finished
-            const state = savedArticles.get(url);
-            if (state && !state.data) { state.data = data; renderAccordion(); }
+            metaEl.textContent = [data.siteName, data.byline].filter(Boolean).join(' · ');
+            bodyEl.innerHTML = buildBodyHtml(data, 'hckr-desc');
         });
     }
 
@@ -482,24 +478,27 @@
         if (card) card.classList.remove('hckr-visible');
     }
 
+    function scheduleHide() {
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(hideCard, HIDE_DELAY_MS);
+    }
+
     // --- Accordion side panel ---
 
     function createPanel() {
-        if (document.getElementById('hckr-side-panel')) return;
-        const panel = document.createElement('div');
-        panel.id = 'hckr-side-panel';
-        panel.innerHTML = `
+        if (panelEl) return;
+        panelEl = document.createElement('div');
+        panelEl.id = 'hckr-side-panel';
+        panelEl.innerHTML = `
             <div class="hckr-panel-topbar">
-                <span class="hckr-panel-topbar-title">Saved Articles</span>
-                <button class="hckr-panel-topbar-close" title="Close">✕</button>
+                <span class="hckr-panel-topbar-title">Saved articles</span>
+                <button type="button" class="hckr-panel-topbar-close" aria-label="Close saved articles">✕</button>
             </div>
-            <div class="hckr-accordion">
-                <div class="hckr-accordion-empty">Save articles with 📌 to read them here</div>
-            </div>
+            <div class="hckr-accordion"></div>
         `;
-        document.body.appendChild(panel);
-        panelEl = panel;
-        panel.querySelector('.hckr-panel-topbar-close').addEventListener('click', () => closePanel());
+        document.body.appendChild(panelEl);
+        panelEl.querySelector('.hckr-panel-topbar-close').addEventListener('click', closePanel);
+        renderAccordion();
     }
 
     function openPanel() {
@@ -514,117 +513,144 @@
     function renderAccordion() {
         if (!panelEl) return;
         const accordion = panelEl.querySelector('.hckr-accordion');
-        if (savedArticles.size === 0) {
-            accordion.innerHTML = '<div class="hckr-accordion-empty">Save articles with 📌 to read them here</div>';
-            return;
-        }
-        accordion.innerHTML = '';
-        for (const [url, state] of savedArticles.entries()) {
-            const data = state.data;
-            const title = (data && data.title) || url;
-            const meta = (data && data.siteName) || '';
-            const bodyHtml = data
-                ? buildBodyHtml(data, 'hckr-accordion-desc') + `<a class="hckr-accordion-open-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open article ↗</a>`
-                : '<div style="color:rgba(255,255,255,0.4);font-style:italic;text-align:center;padding:20px 0">Loading…</div>';
+        accordion.innerHTML = savedArticles.size === 0
+            ? '<div class="hckr-accordion-empty">Save articles with 📌 to read them here</div>'
+            : '';
+        for (const [url, state] of savedArticles) accordion.appendChild(createAccordionItem(url, state));
+    }
 
-            const item = document.createElement('div');
-            item.className = 'hckr-accordion-item' + (state.expanded ? ' hckr-expanded' : '');
-            item.dataset.url = url;
-            item.innerHTML = `
-                <div class="hckr-accordion-header">
-                    <span class="hckr-accordion-chevron">▶</span>
-                    <div class="hckr-accordion-header-text">
-                        <div class="hckr-accordion-title">${escapeHtml(title)}</div>
-                        ${meta ? `<div class="hckr-accordion-meta">${escapeHtml(meta)}</div>` : ''}
-                    </div>
-                    <button class="hckr-accordion-remove" title="Remove">✕</button>
-                </div>
-                <div class="hckr-accordion-body">${bodyHtml}</div>
-            `;
+    function createAccordionItem(url, state) {
+        const { data } = state;
+        const title = (data && data.title) || url;
+        const meta = (data && data.siteName) || '';
+        const item = document.createElement('div');
+        item.className = 'hckr-accordion-item' + (state.expanded ? ' hckr-expanded' : '');
+        item.innerHTML = `
+            <div class="hckr-accordion-header">
+                <button type="button" class="hckr-accordion-toggle" aria-expanded="${Boolean(state.expanded)}">
+                    <span class="hckr-accordion-chevron" aria-hidden="true">▶</span>
+                    <span class="hckr-accordion-header-text">
+                        <span class="hckr-accordion-title">${escapeHtml(title)}</span>
+                        ${meta ? `<span class="hckr-accordion-meta">${escapeHtml(meta)}</span>` : ''}
+                    </span>
+                </button>
+                <button type="button" class="hckr-accordion-remove" aria-label="Remove ${escapeHtml(title)}">✕</button>
+            </div>
+            <div class="hckr-accordion-body">
+                <div class="hckr-accordion-text">${data ? buildBodyHtml(data, 'hckr-accordion-desc') : 'Loading…'}</div>
+                <a class="hckr-accordion-open-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open article ↗</a>
+            </div>
+        `;
 
-            item.querySelector('.hckr-accordion-header').addEventListener('click', e => {
-                if (e.target.classList.contains('hckr-accordion-remove')) return;
-                state.expanded = !state.expanded;
-                item.classList.toggle('hckr-expanded');
+        const toggle = item.querySelector('.hckr-accordion-toggle');
+        toggle.addEventListener('click', () => {
+            state.expanded = !state.expanded;
+            item.classList.toggle('hckr-expanded', state.expanded);
+            toggle.setAttribute('aria-expanded', String(state.expanded));
+            persistSaved();
+        });
+        item.querySelector('.hckr-accordion-remove').addEventListener('click', () => removeSaved(url));
+
+        if (!data) {
+            loadArticle(url).then(result => {
+                if (result.error) item.querySelector('.hckr-accordion-text').textContent = `${result.error}.`;
             });
-
-            item.querySelector('.hckr-accordion-remove').addEventListener('click', e => {
-                e.stopPropagation();
-                savedArticles.delete(url);
-                const card = document.getElementById('hckr-preview-card');
-                if (card && card.dataset.url === url) {
-                    const btn = card.querySelector('.hckr-btn-save');
-                    btn.textContent = '📌 Save';
-                    btn.classList.remove('hckr-saved');
-                }
-                renderAccordion();
-                if (savedArticles.size === 0) closePanel();
-            });
-
-            accordion.appendChild(item);
-
-            if (!data) {
-                fetchPreview(url).then(fetched => {
-                    if (!fetched) return;
-                    state.data = fetched;
-                    renderAccordion();
-                });
-            }
         }
+        return item;
     }
 
     // --- Link hover listeners ---
 
-    function isHckrLink(el) {
-        return el && el.tagName === 'A' && el.href
-            && !el.href.startsWith('javascript:')
-            && !el.href.includes('hckrnews.com')
-            && !el.classList.contains('hckr-accordion-open-link')
-            && !el.classList.contains('hckr-card-title');
+    function findPreviewLink(target) {
+        const link = target && target.closest ? target.closest('a[href]') : null;
+        if (!link || !/^https?:$/.test(link.protocol)) return null;
+        if (/(^|\.)hckrnews\.com$/.test(link.hostname)) return null;
+        if (link.closest('#hckr-preview-card, #hckr-side-panel')) return null;
+        return link;
     }
 
     function onLinkMouseEnter(e) {
-        if (!previewEnabled) return;
-        const link = e.target.closest('a');
-        if (!isHckrLink(link)) return;
+        const link = findPreviewLink(e.target);
+        if (!link || link.contains(e.relatedTarget)) return;
         clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(() => {
-            showCard(link.href, link.getBoundingClientRect());
-        }, 380);
+        hoverTimer = setTimeout(() => showCard(link.href, link.getBoundingClientRect()), HOVER_DELAY_MS);
     }
 
     function onLinkMouseLeave(e) {
-        if (!previewEnabled) return;
-        const from = e.target.closest('a');
-        if (!isHckrLink(from)) return;
-        const to = e.relatedTarget;
-        if (from && from.contains(to)) return;
+        const link = findPreviewLink(e.target);
+        if (!link || link.contains(e.relatedTarget)) return;
         clearTimeout(hoverTimer);
-        const card = document.getElementById('hckr-preview-card');
-        if (card && (card === to || card.contains(to))) return;
+        scheduleHide();
+    }
+
+    function onKeyDown(e) {
+        if (e.key !== 'Escape') return;
+        clearTimeout(hoverTimer);
         hideCard();
+        closePanel();
     }
 
     function setPreviewEnabled(enabled) {
+        if (enabled === previewEnabled) return;
         previewEnabled = enabled;
+        const method = enabled ? 'addEventListener' : 'removeEventListener';
+        document[method]('mouseover', onLinkMouseEnter, true);
+        document[method]('mouseout', onLinkMouseLeave, true);
+        document[method]('keydown', onKeyDown);
         if (enabled) {
-            injectPreviewCSS();
-            document.addEventListener('mouseover', onLinkMouseEnter, true);
-            document.addEventListener('mouseout', onLinkMouseLeave, true);
+            setStyle('hckr-preview-style', getPreviewCSS());
         } else {
-            document.removeEventListener('mouseover', onLinkMouseEnter, true);
-            document.removeEventListener('mouseout', onLinkMouseLeave, true);
-            removePreviewCSS();
-            const card = document.getElementById('hckr-preview-card');
-            if (card) card.remove();
-            savedArticles.clear();
-            closePanel();
+            clearTimeout(hoverTimer);
+            clearTimeout(hideTimer);
+            removeElement('hckr-preview-card');
+            removeElement('hckr-side-panel');
+            removeElement('hckr-preview-style');
+            panelEl = null;
         }
+        whenBodyReady(updateControls);
     }
 
-    chrome.storage.sync.get(['linkPreviewEnabled'], function(result) {
-        if (chrome.runtime.lastError) return;
-        if (result.linkPreviewEnabled) setPreviewEnabled(true);
+    // ---- SETTINGS ----
+
+    // Applies only the keys that are present, so it serves both load and change events.
+    function applySettings(settings) {
+        if ('theme' in settings) currentTheme = resolveHckrTheme(settings.theme);
+        if ('darkModeEnabled' in settings) darkModeEnabled = settings.darkModeEnabled !== false;
+        if ('theme' in settings || 'darkModeEnabled' in settings) applyDarkMode();
+
+        if ('autoRefreshEnabled' in settings) autoRefreshEnabled = Boolean(settings.autoRefreshEnabled);
+        if ('refreshInterval' in settings) refreshSeconds = settings.refreshInterval;
+        if ('autoRefreshEnabled' in settings || 'refreshInterval' in settings) applyAutoRefresh();
+
+        if ('linkPreviewEnabled' in settings) setPreviewEnabled(Boolean(settings.linkPreviewEnabled));
+    }
+
+    const DEFAULT_SETTINGS = {
+        theme: 'default',
+        darkModeEnabled: true,
+        autoRefreshEnabled: false,
+        refreshInterval: 60,
+        linkPreviewEnabled: false,
+    };
+
+    chrome.storage.sync.get(DEFAULT_SETTINGS, function(result) {
+        logStorageError('loading settings');
+        applySettings(chrome.runtime.lastError ? DEFAULT_SETTINGS : result);
     });
 
+    chrome.storage.local.get({ savedArticles: [] }, function(result) {
+        logStorageError('loading saved articles');
+        if (!chrome.runtime.lastError) loadSaved(result.savedArticles);
+    });
+
+    // The popup and other tabs only write to storage; every open tab reacts here.
+    chrome.storage.onChanged.addListener(function(changes, area) {
+        if (area === 'local' && changes.savedArticles) loadSaved(changes.savedArticles.newValue);
+        if (area !== 'sync') return;
+        const changed = {};
+        for (const key of Object.keys(DEFAULT_SETTINGS)) {
+            if (changes[key]) changed[key] = changes[key].newValue ?? DEFAULT_SETTINGS[key];
+        }
+        applySettings(changed);
+    });
 })();

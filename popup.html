@@ -3,71 +3,57 @@
 <head>
     <meta charset="utf-8">
     <title>HckrNews Dark Mode</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <div class="popup-container">
-        <img src="icon48.png" class="logo" alt="Logo" />
-        <h1>HckrNews<br>Dark Mode</h1>
-        <div class="subtitle">for hckrnews.com</div>
-        <h1>Theme Picker</h1>
-        <div class="subtitle">Choose your code-inspired style!</div>
-        <label for="themeSelect">Theme:</label>
-        <select id="themeSelect">
-            <option value="default">Default</option>
-            <option value="solarizedDark">Solarized Dark</option>
-            <option value="tomorrowNight">Tomorrow Night</option>
-            <option value="dracula">Dracula Official</option>
-            <option value="nightOwl">Night Owl</option>
-            <option value="oneDarkPro">One Dark Pro</option>
-            <option value="tokyoNight">Tokyo Night</option>
-            <option value="moonlight">Moonlight</option>
-            <option value="cyberpunk2077">2077</option>
-            <option value="cobalt2">Cobalt2</option>
-            <option value="noctis">Noctis</option>
-            <option value="catppuccin">Catppuccin</option>
-            <option value="monokaiPro">Monokai Pro</option>
-        </select>
-        <div class="status-bar" id="statusBar"></div>
-
-    <h1>Link Preview</h1>
-    <div class="subtitle">Read articles without leaving the page</div>
-    <div class="refresh-controls">
-        <label class="toggle-label">
-            <input type="checkbox" id="linkPreviewToggle">
-            <span>Enable Link Preview on Hover</span>
+    <header class="row masthead">
+        <img src="icon48.png" width="24" height="24" alt="">
+        <h1>HckrNews</h1>
+        <label class="switch-label">
+            <span>Dark mode</span>
+            <input type="checkbox" role="switch" class="switch" id="darkModeToggle">
         </label>
-        <div class="refresh-status" id="previewStatus">Hover links to preview articles inline</div>
-    </div>
+    </header>
 
-    <h1>Auto Refresh</h1>
-    <div class="subtitle">Automatically refresh the page</div>
+    <p class="notice" id="siteNotice" hidden>
+        These settings apply on hckrnews.com.
+        <a href="https://hckrnews.com/" target="_blank" rel="noopener">Open the site</a>
+    </p>
 
-    <div class="refresh-controls">
-        <label class="toggle-label">
-            <input type="checkbox" id="autoRefreshToggle">
-            <span>Enable Auto Refresh</span>
-        </label>
+    <main>
+        <fieldset class="themes">
+            <legend>Theme</legend>
+            <div class="theme-grid" id="themeGrid"></div>
+        </fieldset>
 
-        <div class="interval-control">
-            <label for="refreshInterval">Interval (seconds):</label>
-            <input type="number" id="refreshInterval" min="5" max="3600" value="60" step="5">
-        </div>
+        <section class="settings" aria-label="Page settings">
+            <div class="row">
+                <label for="linkPreviewToggle">Preview links on hover</label>
+                <input type="checkbox" role="switch" class="switch" id="linkPreviewToggle" aria-describedby="previewHint">
+            </div>
+            <p class="hint" id="previewHint">Save a preview to keep it in the side panel.</p>
 
-        <div class="refresh-status" id="refreshStatus"></div>
-    </div>
+            <div class="row">
+                <label for="autoRefreshToggle">Refresh automatically</label>
+                <input type="checkbox" role="switch" class="switch" id="autoRefreshToggle" aria-describedby="refreshHint">
+            </div>
+            <div class="hint" id="refreshHint">
+                <label for="refreshInterval">Every</label>
+                <input type="number" id="refreshInterval" min="5" max="3600" value="60" step="5" aria-label="Refresh interval in seconds">
+                seconds. Waits while you read a preview.
+            </div>
+        </section>
 
-    <div class="info-section">
-        💡 Your preferences are saved automatically and will persist across sessions.
-    </div>
-    <div class="links">
-        <a href="https://abdulqabiz.com" target="_blank">Author</a>
-        <a href="https://github.com/abdul" target="_blank">GitHub</a>
-        <a href="https://github.com/abdul/hckrnews-dark-mode" target="_blank">Repo</a>
-    </div>
-    <div class="version">v1.0.1</div>
-</div>
-<script src="popup.js"></script>
+        <p class="status" id="status" role="status"></p>
+    </main>
+
+    <footer>
+        <a href="https://github.com/abdul/hckrnews-dark-mode" target="_blank" rel="noopener">Source code</a>
+        <a href="https://abdulqabiz.com" target="_blank" rel="noopener">Author</a>
+        <span id="version"></span>
+    </footer>
+
+    <script src="themes.js"></script>
+    <script src="popup.js"></script>
 </body>
 </html>
